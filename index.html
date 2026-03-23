@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CallRail Tagging Audit - Einstein Medical</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0e0b1a;
+            --surface: #16122b;
+            --surface2: #1e1836;
+            --border: #2a2545;
+            --border2: #3d3660;
+            --text: #e8e4f0;
+            --muted: #8b82a8;
+            --accent: #b48cfa;
+            --accent-dark: #9165e0;
+            --danger: #ff6b8a;
+            --warn: #e8a86d;
+            --success: #8be9b0;
+            --mono: 'DM Mono', monospace;
+            --sans: 'Syne', sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 30px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            font-family: var(--mono);
+            letter-spacing: 2px;
+            color: var(--accent);
+        }
+
+        .client-name {
+            color: var(--muted);
+            font-size: 14px;
+            font-family: var(--mono);
+        }
+
+        .week-label {
+            color: var(--muted);
+            font-size: 13px;
+            cursor: pointer;
+            transition: color 0.2s;
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid transparent;
+        }
+
+        .week-label:hover {
+            color: var(--accent);
+            border-color: var(--border);
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 2px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-tab {
+            padding: 12px 20px;
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-family: var(--sans);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-bottom: 2px solid transparent;
+            position: relative;
+            bottom: -1px;
+            text-transform: uppercase;
+        }
+
+        .nav-tab:hover {
+            color: var(--accent);
+        }
+
+        .nav-tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Forms */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: 0.5px;
+        }
+
+        input[type="text"],
+        input[type="file"],
+        select,
+        textarea {
+            padding: 10px 12px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 13px;
+            border-radius: 6px;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus,
+        input[type="file"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(180, 140, 250, 0.1);
+        }
+
+        select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23b48cfa' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 32px;
+        }
+
+        textarea {
+            font-family: var(--mono);
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        /* Buttons */
+        button {
+            padding: 10px 16px;
+            background: var(--accent);
+            border: none;
+            color: var(--bg);
+            font-family: var(--sans);
+            font-weight: 600;
+            font-size: 13px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            background: var(--accent-dark);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: var(--surface2);
+            color: var(--accent);
+            border: 1px solid var(--border);
+        }
+
+        button.secondary:hover {
+            background: var(--border);
+            border-color: var(--accent);
+        }
+
+        button.danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        button.danger:hover {
+            background: #e55a79;
+        }
+
+        /* Import Tab */
+        .import-container {
+            max-width: 600px;
+        }
+
+        .import-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 24px 0;
+        }
+
+        @media (max-width: 900px) {
+            .import-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .import-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .import-card:hover {
+            border-color: var(--border2);
+        }
+
+        .import-card h3 {
+            font-size: 14px;
+            margin-bottom: 12px;
+            color: var(--accent);
+            letter-spacing: 0.5px;
+        }
+
+        .import-card .input-group {
+            margin-bottom: 12px;
+        }
+
+        .upload-status {
+            font-size: 12px;
+            padding: 8px 10px;
+            border-radius: 4px;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .upload-status.show {
+            display: block;
+        }
+
+        .upload-status.success {
+            background: rgba(139, 233, 176, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(139, 233, 176, 0.3);
+        }
+
+        .upload-status.error {
+            background: rgba(255, 107, 138, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(255, 107, 138, 0.3);
+        }
+
+        .build-button {
+            width: 100%;
+            padding: 12px;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+
+        .error-area {
+            background: rgba(255, 107, 138, 0.1);
+            border: 1px solid rgba(255, 107, 138, 0.3);
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 16px;
+            color: var(--danger);
+            font-size: 13px;
+            display: none;
+        }
+
+        .error-area.show {
+            display: block;
+        }
+
+        /* Audit Tab */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--accent);
+            font-family: var(--mono);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            transition: width 0.3s;
+            border-radius: 2px;
+        }
+
+        /* Controls Row */
+        .controls-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .controls-row input,
+        .controls-row select {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .controls-row button {
+            white-space: nowrap;
+        }
+
+        /* Audit Table */
+        .audit-table-wrapper {
+            overflow-x: auto;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .audit-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--mono);
+            font-size: 12px;
+        }
+
+        .audit-table thead {
+            background: var(--surface2);
+            border-bottom: 2px solid var(--border);
+        }
+
+        .audit-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--muted);
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .audit-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .audit-table tbody tr:hover {
+            background: rgba(180, 140, 250, 0.05);
+        }
+
+        .table-index {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+
+        .badge-call {
+            background: rgba(180, 140, 250, 0.2);
+            color: var(--accent);
+        }
+
+        .badge-form {
+            background: rgba(139, 130, 168, 0.2);
+            color: var(--muted);
+        }
+
+        .badge-flag {
+            background: rgba(232, 168, 109, 0.2);
+            color: var(--warn);
+            margin-right: 4px;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .verdict-buttons {
+            display: flex;
+            gap: 4px;
+        }
+
+        .verdict-btn {
+            padding: 4px 8px;
+            font-size: 11px;
+            font-family: var(--mono);
+            min-width: auto;
+            background: var(--surface2);
+            color: var(--muted);
+        }
+
+        .verdict-btn:hover {
+            background: var(--border);
+        }
+
+        .verdict-btn.selected {
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        .error-dropdown,
+        .notes-input {
+            width: 100%;
+            font-size: 11px;
+        }
+
+        /* Summary Tab */
+        .summary-container {
+            max-width: 900px;
+        }
+
+        .accuracy-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .accuracy-circle {
+            font-size: 48px;
+            font-weight: 700;
+            color: var(--accent);
+            font-family: var(--mono);
+            margin-bottom: 8px;
+        }
+
+        .accuracy-label {
+            color: var(--muted);
+            font-size: 13px;
+            letter-spacing: 0.5px;
+        }
+
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .summary-table thead {
+            background: var(--surface2);
+        }
+
+        .summary-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--muted);
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .summary-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            font-family: var(--mono);
+            font-size: 12px;
+        }
+
+        .summary-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .accuracy-high {
+            background: rgba(139, 233, 176, 0.1);
+            color: var(--success);
+        }
+
+        .accuracy-medium {
+            background: rgba(232, 168, 109, 0.1);
+            color: var(--warn);
+        }
+
+        .accuracy-low {
+            background: rgba(255, 107, 138, 0.1);
+            color: var(--danger);
+        }
+
+        /* Tag Reference Tab */
+        .reference-container {
+            max-width: 900px;
+        }
+
+        .reference-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .reference-header {
+            padding: 16px;
+            background: var(--surface2);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .reference-header:hover {
+            background: var(--border);
+        }
+
+        .reference-header.expanded {
+            border-bottom-color: var(--accent);
+        }
+
+        .reference-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent);
+            letter-spacing: 0.5px;
+        }
+
+        .reference-toggle {
+            color: var(--muted);
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+
+        .reference-header.expanded .reference-toggle {
+            transform: rotate(180deg);
+        }
+
+        .reference-content {
+            display: none;
+            padding: 16px;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .reference-content.expanded {
+            display: block;
+        }
+
+        .tag-rule {
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tag-rule:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .tag-rule-title {
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 6px;
+            font-family: var(--sans);
+            font-size: 13px;
+        }
+
+        .tag-rule-content {
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: 12px;
+        }
+
+        .law-exception {
+            background: rgba(232, 168, 109, 0.1);
+            border-left: 3px solid var(--warn);
+            padding: 10px 12px;
+            margin-top: 4px;
+            border-radius: 4px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--muted);
+        }
+
+        .empty-state-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .empty-state-text {
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="header-left">
+                <div class="logo">CALLRAIL TAGGING AUDIT</div>
+                <div class="client-name" id="clientNameDisplay">Einstein Medical</div>
+            </div>
+            <div class="week-label" id="weekLabel" title="Current date"></div>
+        </header>
+
+        <!-- Navigation -->
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="import">IMPORT</button>
+            <button class="nav-tab" data-tab="audit">AUDIT</button>
+            <button class="nav-tab" data-tab="summary">SUMMARY</button>
+            <button class="nav-tab" data-tab="reference">TAG REFERENCE</button>
+        </div>
+
+        <!-- IMPORT TAB -->
+        <div id="import" class="tab-content active">
+            <div class="import-container">
+                <div class="input-group">
+                    <label>Industry</label>
+                    <select id="industry">
+                        <option value="">Select industry...</option>
+                        <option value="Dental">Dental</option>
+                        <option value="Medical">Medical</option>
+                        <option value="Law">Law</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>Client Name</label>
+                    <input type="text" id="clientName" placeholder="e.g., Bright Smile Dental">
+                </div>
+
+                <div class="import-cards">
+                    <div class="import-card">
+                        <h3>Call Data</h3>
+                        <div class="input-group">
+                            <label>Upload Excel/CSV</label>
+                            <input type="file" id="callFile" accept=".xlsx,.xls,.csv">
+                        </div>
+                        <div class="input-group">
+                            <label>Or Paste</label>
+                            <textarea id="callPaste" placeholder="Paste call data here..."></textarea>
+                        </div>
+                        <div class="upload-status" id="callStatus"></div>
+                    </div>
+
+                    <div class="import-card">
+                        <h3>Form Data</h3>
+                        <div class="input-group">
+                            <label>Upload Excel/CSV</label>
+                            <input type="file" id="formFile" accept=".xlsx,.xls,.csv">
+                        </div>
+                        <div class="input-group">
+                            <label>Or Paste</label>
+                            <textarea id="formPaste" placeholder="Paste form data here..."></textarea>
+                        </div>
+                        <div class="upload-status" id="formStatus"></div>
+                    </div>
+                </div>
+
+                <button class="build-button" id="buildButton">Build Audit Table →</button>
+                <div class="error-area" id="errorArea"></div>
+            </div>
+        </div>
+
+        <!-- AUDIT TAB -->
+        <div id="audit" class="tab-content">
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-label">Total Records</div>
+                    <div class="stat-value" id="statTotal">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Reviewed</div>
+                    <div class="stat-value" id="statReviewed">0</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Correct</div>
+                    <div class="stat-value" id="statCorrect">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Flagged</div>
+                    <div class="stat-value" id="statFlagged">0</div>
+                </div>
+            </div>
+
+            <div class="controls-row">
+                <input type="text" id="searchInput" placeholder="Search by caller or tags...">
+                <select id="taggerFilter">
+                    <option value="">All Taggers</option>
+                </select>
+                <button class="secondary" id="reimportButton">Re-Import</button>
+                <button class="secondary" id="exportButton">Export CSV</button>
+            </div>
+
+            <div class="audit-table-wrapper">
+                <div id="auditTableContainer"></div>
+            </div>
+
+            <div id="auditEmpty" class="empty-state">
+                <div class="empty-state-icon">📋</div>
+                <div class="empty-state-text">No data loaded. Import call and form data to get started.</div>
+            </div>
+        </div>
+
+        <!-- SUMMARY TAB -->
+        <div id="summary" class="tab-content">
+            <div class="summary-container">
+                <div class="accuracy-card">
+                    <div class="accuracy-circle" id="accuracyPercent">—</div>
+                    <div class="accuracy-label">Overall Accuracy</div>
+                </div>
+
+                <h3 style="margin-bottom: 16px; color: var(--text);">Accuracy by Tagger</h3>
+                <div id="taggerAccuracyContainer"></div>
+
+                <h3 style="margin-bottom: 16px; margin-top: 24px; color: var(--text);">Error Breakdown</h3>
+                <div id="errorBreakdownContainer"></div>
+
+                <div id="summaryEmpty" class="empty-state">
+                    <div class="empty-state-icon">📊</div>
+                    <div class="empty-state-text">Review data in the Audit tab to see summary statistics.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAG REFERENCE TAB -->
+        <div id="reference" class="tab-content">
+            <div class="reference-container" id="referenceContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============ STATE MANAGEMENT ============
+        const state = {
+            industry: '',
+            clientName: 'Einstein Medical',
+            calls: [],
+            forms: [],
+            allRows: [],
+            filteredRows: [],
+            currentFilter: { search: '', tagger: '' }
+        };
+
+        // ============ UTILITIES ============
+        function formatDate(dateStr) {
+            if (!dateStr) return 'Unknown';
+            const date = new Date(dateStr);
+            return isNaN(date.getTime()) ? dateStr : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        function getCurrentDateLabel() {
+            const today = new Date(2026, 2, 20); // March 20, 2026 per context
+            return `Week of ${today.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+        }
+
+        // ============ FILE HANDLING ============
+        function handleFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = e.target.result;
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheetNames = workbook.SheetNames;
+                        const dataSheetName = sheetNames.find(n => n !== 'Cover Sheet') || sheetNames[0];
+                        const sheet = workbook.Sheets[dataSheetName];
+                        const csv = XLSX.utils.sheet_to_csv(sheet);
+                        resolve(csv);
+                    } catch (err) {
+                        reject(new Error('Failed to parse file: ' + err.message));
+                    }
+                };
+                reader.onerror = () => reject(new Error('Failed to read file'));
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        // ============ CSV PARSER ============
+        function parseTable(text, isFormData = false) {
+            const lines = text.split('\n').filter(line => line.trim());
+            if (lines.length === 0) return [];
+
+            // Find header row
+            const headerKeywords = ['date', 'time', 'caller', 'source', 'tag', 'name', 'duration', 'company', 'phone', 'submission', 'form', 'campaign', 'status'];
+            let headerIdx = -1;
+            let delimiter = ',';
+            let headerRow = [];
+
+            for (let i = 0; i < Math.min(lines.length, 10); i++) {
+                const line = lines[i];
+                const tabSplit = line.split('\t');
+                const commaSplit = splitCSVLine(line);
+
+                const testSplit = tabSplit.length > commaSplit.length ? tabSplit : commaSplit;
+                delimiter = tabSplit.length > commaSplit.length ? '\t' : ',';
+
+                const normalized = testSplit.map(h => normalizeHeader(h));
+                if (normalized.some(h => headerKeywords.some(k => h.includes(k)))) {
+                    headerIdx = i;
+                    headerRow = normalized;
+                    break;
+                }
+            }
+
+            if (headerIdx === -1) return [];
+
+            const rows = [];
+            for (let i = headerIdx + 1; i < lines.length; i++) {
+                const line = lines[i];
+                if (!line.trim()) continue;
+
+                const values = delimiter === '\t' ? line.split('\t') : splitCSVLine(line);
+                if (values.every(v => !v.trim())) continue;
+                if (line.toLowerCase().startsWith('total') || line.startsWith('--')) continue;
+
+                const row = {};
+                headerRow.forEach((header, idx) => {
+                    row[header] = values[idx] ? values[idx].trim() : '';
+                });
+                rows.push(row);
+            }
+
+            return rows;
+        }
+
+        function splitCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                const nextChar = line[i + 1];
+
+                if (char === '"') {
+                    if (inQuotes && nextChar === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current);
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+
+            result.push(current);
+            return result;
+        }
+
+        function normalizeHeader(header) {
+            return header.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, '_');
+        }
+
+        function findCol(keys, candidates) {
+            for (const c of candidates) {
+                const k = keys.find(k => k === c);
+                if (k !== undefined) return k;
+            }
+            for (const c of candidates) {
+                const k = keys.find(k => k.includes(c));
+                if (k !== undefined) return k;
+            }
+            return null;
+        }
+
+        function parseDuration(durationStr) {
+            if (!durationStr || !durationStr.trim()) return -1;
+            const str = durationStr.toLowerCase().trim();
+
+            if (str.includes('less than a minute') || str === '< 1 min') return 15;
+
+            const timeRegex = /^(\d+):(\d+)(?::(\d+))?$/;
+            const match = str.match(timeRegex);
+            if (match) {
+                const parts = match.slice(1).map(p => p ? parseInt(p) : 0);
+                if (parts.length === 3) {
+                    return parts[0] * 3600 + parts[1] * 60 + parts[2];
+                } else if (parts.length === 2) {
+                    return parts[0] * 60 + parts[1];
+                }
+            }
+
+            const num = parseInt(str);
+            if (!isNaN(num)) return num;
+
+            return -1;
+        }
+
+        // ============ TAG PROCESSING ============
+        function autoFlag(row) {
+            const tags = (row.tags || '').toLowerCase();
+            const qualified = (row.qualified || '').toLowerCase();
+            const thumbs = (row.thumbs || '').toLowerCase();
+
+            const hasQualified = tags.includes('qualified') || qualified.includes('qualified');
+            const hasApptYes = tags.includes('appointment scheduled - yes');
+            const hasApptNo = tags.includes('appointment scheduled - no');
+            const hasAppt = hasApptYes || hasApptNo;
+            const hasExisting = tags.includes('existing customer') || tags.includes('existing client');
+            const hasThumbsUp = tags.includes('thumbs up') || qualified.includes('qualified') || thumbs.includes('up');
+            const hasThumbsDown = tags.includes('thumbs down') || qualified.includes('not qualified') || thumbs.includes('down');
+            const hasVoicemail = tags.includes('voicemail');
+            const hasWrongNumber = tags.includes('wrong number');
+            const hasSpam = tags.includes('other inquire') || tags.includes('spam');
+            const hasRepeat = tags.includes('repeat caller');
+
+            const flags = [];
+
+            if (hasQualified && !hasAppt && !hasExisting && !hasRepeat) {
+                flags.push('Qualified but missing Appointment tag');
+            }
+            if (hasQualified && !hasThumbsUp && !hasExisting) {
+                flags.push('Qualified but missing Thumbs Up');
+            }
+            if (hasVoicemail && hasQualified && hasApptYes) {
+                flags.push('Voicemail marked Appt Yes — verify');
+            }
+            if (hasExisting && hasQualified && hasApptYes) {
+                flags.push('Existing + Qualified + Appt Yes — verify new service');
+            }
+
+            if (row.type === 'call') {
+                const dur = row.duration;
+                if (dur > 0 && dur < 30 && hasQualified) {
+                    flags.push('Call under 30s tagged Qualified');
+                }
+                if (dur === 0 && !hasVoicemail && row.duration !== -1) {
+                    flags.push('0-duration call without Voicemail tag');
+                }
+            }
+
+            return flags;
+        }
+
+        // ============ DATA BUILDING ============
+        async function buildAuditData() {
+            const errors = [];
+
+            if (!state.industry) {
+                errors.push('Please select an industry');
+            }
+            if (!state.clientName) {
+                errors.push('Please enter a client name');
+            }
+
+            const callText = document.getElementById('callFile').files.length > 0 ? 'file' : document.getElementById('callPaste').value;
+            const formText = document.getElementById('formFile').files.length > 0 ? 'file' : document.getElementById('formPaste').value;
+
+            if (!callText && !formText) {
+                errors.push('Please import at least call data or form data');
+            }
+
+            if (errors.length > 0) {
+                showError(errors.join('\n'));
+                return;
+            }
+
+            try {
+                let callData = [];
+                let formData = [];
+
+                if (document.getElementById('callFile').files.length > 0) {
+                    const csv = await handleFile(document.getElementById('callFile').files[0]);
+                    callData = parseTable(csv, false);
+                    showStatus('callStatus', 'success', `Loaded ${callData.length} call records`);
+                } else if (document.getElementById('callPaste').value) {
+                    callData = parseTable(document.getElementById('callPaste').value, false);
+                    if (callData.length > 0) {
+                        showStatus('callStatus', 'success', `Loaded ${callData.length} call records`);
+                    }
+                }
+
+                if (document.getElementById('formFile').files.length > 0) {
+                    const csv = await handleFile(document.getElementById('formFile').files[0]);
+                    formData = parseTable(csv, true);
+                    showStatus('formStatus', 'success', `Loaded ${formData.length} form records`);
+                } else if (document.getElementById('formPaste').value) {
+                    formData = parseTable(document.getElementById('formPaste').value, true);
+                    if (formData.length > 0) {
+                        showStatus('formStatus', 'success', `Loaded ${formData.length} form records`);
+                    }
+                }
+
+                if (callData.length === 0 && formData.length === 0) {
+                    errors.push('No valid data found in imports');
+                    showError(errors.join('\n'));
+                    return;
+                }
+
+                // Process calls
+                state.calls = callData.map((row, idx) => processCallRow(row, idx));
+                state.forms = formData.map((row, idx) => processFormRow(row, idx));
+                state.allRows = [...state.calls, ...state.forms].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+                applyFilters();
+                switchTab('audit');
+                updateStats();
+
+            } catch (err) {
+                showError('Error processing data: ' + err.message);
+            }
+        }
+
+        function processCallRow(row, idx) {
+            const keys = Object.keys(row);
+            const dateCol = findCol(keys, ['start_time', 'date', 'date_time', 'datetime', 'time']);
+            const callerCol = findCol(keys, ['name', 'caller', 'customer', 'caller_name']);
+            const phoneCol = findCol(keys, ['phone_number', 'phone', 'caller_number']);
+            const durCol = findCol(keys, ['duration_seconds', 'duration', 'call_duration', 'length']);
+            const srcCol = findCol(keys, ['source', 'tracking_source', 'source_name']);
+            const tagCol = findCol(keys, ['tags', 'tag', 'applied_tags']);
+            const taggerCol = findCol(keys, ['tagged_by', 'tagger', 'agent_name', 'agent', 'qualified_by']);
+            const statusCol = findCol(keys, ['call_status', 'status']);
+            const qualCol = findCol(keys, ['qualified']);
+            const thumbsCol = findCol(keys, ['sentiment', 'thumbs', 'rating']);
+            const campCol = findCol(keys, ['campaign']);
+            const firstTimeCol = findCol(keys, ['first_time_caller', 'firsttime', 'first_time']);
+
+            let duration = parseDuration(row[durCol] || '');
+            const tags = row[tagCol] || '';
+            if (duration === -1 && tags.toLowerCase().includes('less than a minute')) {
+                duration = 15;
+            }
+
+            const callRow = {
+                id: `call_${idx}`,
+                type: 'call',
+                date: row[dateCol] || '',
+                caller: row[callerCol] || '',
+                phone: row[phoneCol] || '',
+                duration: duration,
+                callStatus: row[statusCol] || '',
+                source: row[srcCol] || '',
+                tags: tags,
+                tagger: row[taggerCol] || 'Unknown',
+                thumbs: row[thumbsCol] || '',
+                campaign: row[campCol] || '',
+                qualified: row[qualCol] || '',
+                firstTime: row[firstTimeCol] || '',
+                industry: state.industry,
+                clientName: state.clientName,
+                verdict: null,
+                errorType: '',
+                notes: '',
+                flags: []
+            };
+
+            callRow.flags = autoFlag(callRow);
+            return callRow;
+        }
+
+        function processFormRow(row, idx) {
+            const keys = Object.keys(row);
+            const dateCol = findCol(keys, ['submission_time', 'date', 'date_time', 'datetime', 'time']);
+            const nameCol = findCol(keys, ['name', 'submitter', 'contact', 'caller', 'customer']);
+            const srcCol = findCol(keys, ['source', 'tracking_source', 'source_name', 'landing_page']);
+            const tagCol = findCol(keys, ['tags', 'tag', 'applied_tags']);
+            const taggerCol = findCol(keys, ['tagged_by', 'tagger', 'agent', 'qualified_by']);
+            const qualCol = findCol(keys, ['qualified']);
+            const thumbsCol = findCol(keys, ['sentiment', 'thumbs', 'rating']);
+
+            const formRow = {
+                id: `form_${idx}`,
+                type: 'form',
+                date: row[dateCol] || '',
+                caller: row[nameCol] || '(form)',
+                phone: '',
+                duration: '—',
+                callStatus: 'Form',
+                source: row[srcCol] || '',
+                tags: row[tagCol] || '',
+                tagger: row[taggerCol] || 'Unknown',
+                thumbs: row[thumbsCol] || '',
+                campaign: '',
+                qualified: row[qualCol] || '',
+                firstTime: '',
+                industry: state.industry,
+                clientName: state.clientName,
+                verdict: null,
+                errorType: '',
+                notes: '',
+                flags: []
+            };
+
+            formRow.flags = autoFlag(formRow);
+            return formRow;
+        }
+
+        // ============ FILTERING ============
+        function applyFilters() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const tagger = document.getElementById('taggerFilter').value;
+
+            state.filteredRows = state.allRows.filter(row => {
+                let matches = true;
+
+                if (search) {
+                    const callerMatch = (row.caller || '').toLowerCase().includes(search);
+                    const tagsMatch = (row.tags || '').toLowerCase().includes(search);
+                    matches = callerMatch || tagsMatch;
+                }
+
+                if (tagger && row.tagger !== tagger) {
+                    matches = false;
+                }
+
+                return matches;
+            });
+
+            renderAuditTable();
+            updateStats();
+        }
+
+        // ============ RENDERING ============
+        function renderAuditTable() {
+            const container = document.getElementById('auditTableContainer');
+
+            if (state.filteredRows.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = `<table class="audit-table"><thead><tr>
+                <th>#</th>
+                <th>Type</th>
+                <th>Date</th>
+                <th>Caller</th>
+                <th>Duration</th>
+                <th>Source</th>
+                <th>Tags</th>
+                <th>Tagger</th>
+                <th>Auto-Flags</th>
+                <th>Verdict</th>
+                <th>Error Type</th>
+                <th>Notes</th>
+            </tr></thead><tbody>`;
+
+            state.filteredRows.forEach((row, idx) => {
+                const flags = row.flags.map(f => `<span class="badge badge-flag">${f}</span>`).join('');
+                const typeClass = row.type === 'call' ? 'badge-call' : 'badge-form';
+                const typeBadge = `<span class="badge ${typeClass}">${row.type}</span>`;
+
+                html += `<tr>
+                    <td class="table-index">${idx + 1}</td>
+                    <td>${typeBadge}</td>
+                    <td>${formatDate(row.date)}</td>
+                    <td>${row.caller}</td>
+                    <td>${row.duration === -1 ? '—' : row.duration}</td>
+                    <td>${row.source}</td>
+                    <td>${row.tags}</td>
+                    <td>${row.tagger}</td>
+                    <td>${flags}</td>
+                    <td>
+                        <div class="verdict-buttons">
+                            <button class="verdict-btn ${row.verdict === 'correct' ? 'selected' : ''}" onclick="setVerdict('${row.id}', 'correct')">✓</button>
+                            <button class="verdict-btn ${row.verdict === 'incorrect' ? 'selected' : ''}" onclick="setVerdict('${row.id}', 'incorrect')">✗</button>
+                            <button class="verdict-btn ${row.verdict === 'skip' ? 'selected' : ''}" onclick="setVerdict('${row.id}', 'skip')">?</button>
+                        </div>
+                    </td>
+                    <td>
+                        <select class="error-dropdown" onchange="setErrorType('${row.id}', this.value)" ${row.verdict !== 'incorrect' ? 'disabled' : ''}>
+                            <option value="">—</option>
+                            <option value="Missing Qualified tag" ${row.errorType === 'Missing Qualified tag' ? 'selected' : ''}>Missing Qualified tag</option>
+                            <option value="Wrong qualification (should be qualified)" ${row.errorType === 'Wrong qualification (should be qualified)' ? 'selected' : ''}>Wrong qualification (should be qualified)</option>
+                            <option value="Wrong qualification (should NOT be qualified)" ${row.errorType === 'Wrong qualification (should NOT be qualified)' ? 'selected' : ''}>Wrong qualification (should NOT be qualified)</option>
+                            <option value="Missing Appointment tag" ${row.errorType === 'Missing Appointment tag' ? 'selected' : ''}>Missing Appointment tag</option>
+                            <option value="Wrong Appointment tag" ${row.errorType === 'Wrong Appointment tag' ? 'selected' : ''}>Wrong Appointment tag</option>
+                            <option value="Missing service/procedure tag" ${row.errorType === 'Missing service/procedure tag' ? 'selected' : ''}>Missing service/procedure tag</option>
+                            <option value="Missing Existing Customer tag" ${row.errorType === 'Missing Existing Customer tag' ? 'selected' : ''}>Missing Existing Customer tag</option>
+                            <option value="Should be Repeat Caller" ${row.errorType === 'Should be Repeat Caller' ? 'selected' : ''}>Should be Repeat Caller</option>
+                            <option value="Missing Thumbs up/down" ${row.errorType === 'Missing Thumbs up/down' ? 'selected' : ''}>Missing Thumbs up/down</option>
+                            <option value="Missed spam/wrong number" ${row.errorType === 'Missed spam/wrong number' ? 'selected' : ''}>Missed spam/wrong number</option>
+                            <option value="Missing Voicemail tag" ${row.errorType === 'Missing Voicemail tag' ? 'selected' : ''}>Missing Voicemail tag</option>
+                            <option value="Law exception not applied" ${row.errorType === 'Law exception not applied' ? 'selected' : ''}>Law exception not applied</option>
+                            <option value="Medicaid/Medicare mistagged" ${row.errorType === 'Medicaid/Medicare mistagged' ? 'selected' : ''}>Medicaid/Medicare mistagged</option>
+                            <option value="Other" ${row.errorType === 'Other' ? 'selected' : ''}>Other</option>
+                        </select>
+                    </td>
+                    <td>
+                        <textarea class="notes-input" onchange="setNotes('${row.id}', this.value)" placeholder="Notes..." style="height: 40px;">${row.notes}</textarea>
+                    </td>
+                </tr>`;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function setVerdict(rowId, verdict) {
+            const row = state.allRows.find(r => r.id === rowId);
+            if (row) {
+                row.verdict = row.verdict === verdict ? null : verdict;
+                if (verdict !== 'incorrect') {
+                    row.errorType = '';
+                }
+                applyFilters();
+            }
+        }
+
+        function setErrorType(rowId, errorType) {
+            const row = state.allRows.find(r => r.id === rowId);
+            if (row) row.errorType = errorType;
+        }
+
+        function setNotes(rowId, notes) {
+            const row = state.allRows.find(r => r.id === rowId);
+            if (row) row.notes = notes;
+        }
+
+        function updateStats() {
+            const total = state.allRows.length;
+            const reviewed = state.allRows.filter(r => r.verdict !== null).length;
+            const correct = state.allRows.filter(r => r.verdict === 'correct').length;
+            const flagged = state.allRows.filter(r => r.flags.length > 0).length;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statReviewed').textContent = reviewed;
+            document.getElementById('statCorrect').textContent = correct;
+            document.getElementById('statFlagged').textContent = flagged;
+            document.getElementById('progressFill').style.width = total > 0 ? ((reviewed / total) * 100) + '%' : '0%';
+
+            // Update tagger filter
+            const taggers = [...new Set(state.allRows.map(r => r.tagger))].sort();
+            const taggerSelect = document.getElementById('taggerFilter');
+            const currentValue = taggerSelect.value;
+            taggerSelect.innerHTML = '<option value="">All Taggers</option>';
+            taggers.forEach(t => {
+                const option = document.createElement('option');
+                option.value = t;
+                option.textContent = t;
+                taggerSelect.appendChild(option);
+            });
+            taggerSelect.value = currentValue;
+
+            // Update summary
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const reviewed = state.allRows.filter(r => r.verdict !== null);
+            const correct = reviewed.filter(r => r.verdict === 'correct').length;
+            const incorrect = reviewed.filter(r => r.verdict === 'incorrect').length;
+
+            const accuracy = reviewed.length > 0 ? Math.round((correct / reviewed.length) * 100) : 0;
+            document.getElementById('accuracyPercent').textContent = accuracy + '%';
+
+            // Accuracy by tagger
+            const taggers = [...new Set(reviewed.map(r => r.tagger))].sort();
+            let taggerHtml = '<table class="summary-table"><thead><tr><th>Tagger</th><th>Accuracy</th><th>Count</th></tr></thead><tbody>';
+
+            taggers.forEach(tagger => {
+                const taggerData = reviewed.filter(r => r.tagger === tagger);
+                const taggerCorrect = taggerData.filter(r => r.verdict === 'correct').length;
+                const taggerAcc = taggerData.length > 0 ? Math.round((taggerCorrect / taggerData.length) * 100) : 0;
+                const accClass = taggerAcc >= 95 ? 'accuracy-high' : taggerAcc >= 85 ? 'accuracy-medium' : 'accuracy-low';
+
+                taggerHtml += `<tr><td>${tagger}</td><td class="${accClass}">${taggerAcc}%</td><td>${taggerData.length}</td></tr>`;
+            });
+
+            taggerHtml += '</tbody></table>';
+            document.getElementById('taggerAccuracyContainer').innerHTML = taggers.length > 0 ? taggerHtml : '<div class="empty-state" style="margin: 0;"><div class="empty-state-text">No reviewed data</div></div>';
+
+            // Error breakdown
+            const errors = {};
+            reviewed.filter(r => r.verdict === 'incorrect').forEach(r => {
+                const err = r.errorType || 'Unspecified';
+                errors[err] = (errors[err] || 0) + 1;
+            });
+
+            let errorHtml = '<table class="summary-table"><thead><tr><th>Error Type</th><th>Count</th></tr></thead><tbody>';
+            Object.entries(errors).sort((a, b) => b[1] - a[1]).forEach(([err, count]) => {
+                errorHtml += `<tr><td>${err}</td><td>${count}</td></tr>`;
+            });
+            errorHtml += '</tbody></table>';
+            document.getElementById('errorBreakdownContainer').innerHTML = Object.keys(errors).length > 0 ? errorHtml : '<div class="empty-state" style="margin: 0;"><div class="empty-state-text">No errors recorded</div></div>';
+        }
+
+        // ============ UI HELPERS ============
+        function showError(msg) {
+            const area = document.getElementById('errorArea');
+            area.textContent = msg;
+            area.classList.add('show');
+        }
+
+        function clearError() {
+            const area = document.getElementById('errorArea');
+            area.classList.remove('show');
+        }
+
+        function showStatus(elementId, type, msg) {
+            const el = document.getElementById(elementId);
+            el.textContent = msg;
+            el.className = `upload-status show ${type}`;
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+        }
+
+        function exportCSV() {
+            if (state.allRows.length === 0) return;
+
+            let csv = 'ID,Type,Date,Caller,Phone,Duration,Source,Tags,Tagger,Verdict,Error Type,Notes\n';
+            state.allRows.forEach(row => {
+                const values = [
+                    row.id,
+                    row.type,
+                    row.date,
+                    `"${(row.caller || '').replace(/"/g, '""')}"`,
+                    row.phone,
+                    row.duration,
+                    row.source,
+                    `"${(row.tags || '').replace(/"/g, '""')}"`,
+                    row.tagger,
+                    row.verdict || '',
+                    row.errorType || '',
+                    `"${(row.notes || '').replace(/"/g, '""')}"`
+                ];
+                csv += values.join(',') + '\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `callrail-audit-${state.clientName.replace(/\s+/g, '-')}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ============ TAG REFERENCE ============
+        function buildTagReference() {
+            const container = document.getElementById('referenceContainer');
+
+            const sections = {
+                dental: {
+                    title: 'DENTAL TAG LIBRARY',
+                    rules: [
+                        {
+                            title: 'Voicemail with no message',
+                            content: 'Tag: "Voicemail"'
+                        },
+                        {
+                            title: 'Voicemail with message',
+                            content: 'Tag: "Voicemail" + related tags. If qualified → "Appointment Scheduled - No"'
+                        },
+                        {
+                            title: 'Wrong number',
+                            content: 'Tag: "Wrong Number" (thumbs down optional)'
+                        },
+                        {
+                            title: 'Procedure not offered',
+                            content: 'Tag: "Procedure not offered" (thumbs down optional)'
+                        },
+                        {
+                            title: 'Sales, spam, or marketing',
+                            content: 'Tag: "Other Inquires" (thumbs down optional)'
+                        },
+                        {
+                            title: 'Interested in procedure offered',
+                            content: 'Thumbs up, "Qualified"'
+                        },
+                        {
+                            title: 'Existing patient (reschedule, payment, etc.)',
+                            content: 'Tag: "Existing Customer"'
+                        },
+                        {
+                            title: 'Existing patient + new procedure',
+                            content: 'Tag: "Existing Customer", "Qualified", Thumbs up'
+                        },
+                        {
+                            title: 'Qualified: Appointment scheduled',
+                            content: 'Tag: "Appointment Scheduled - Yes"'
+                        },
+                        {
+                            title: 'Qualified: No appointment scheduled',
+                            content: 'Tag: "Appointment Scheduled - No"'
+                        },
+                        {
+                            title: 'Service mentioned',
+                            content: 'Tag the service: "Dental Implants", "Veneers", etc.'
+                        },
+                        {
+                            title: 'Qualified but deterred by insurance',
+                            content: 'Tag: "Qualified", "Appointment Scheduled - No", "Does not accept insurance"'
+                        },
+                        {
+                            title: 'Follow up sent via email',
+                            content: 'Tag: "Appointment Scheduled - No", "providing info via email"'
+                        },
+                        {
+                            title: 'Caller asks about Medicaid/Medicare first',
+                            content: 'NOT qualified'
+                        },
+                        {
+                            title: 'Requesting free services',
+                            content: 'NOT qualified, Tag: "Requested Free Service"'
+                        },
+                        {
+                            title: 'After hours / call service, no details collected',
+                            content: 'Tag: "After Hours"'
+                        }
+                    ]
+                },
+                medical: {
+                    title: 'MEDICAL TAG LIBRARY',
+                    rules: [
+                        {
+                            title: 'Voicemail with no message',
+                            content: 'Tag: "Voicemail"'
+                        },
+                        {
+                            title: 'Voicemail with message',
+                            content: 'Tag: "Voicemail" + related tags. If qualified → "Appointment Scheduled - No"'
+                        },
+                        {
+                            title: 'Wrong number',
+                            content: 'Tag: "Wrong Number" (thumbs down optional)'
+                        },
+                        {
+                            title: 'Procedure not offered',
+                            content: 'Tag: "Procedure not offered" (thumbs down optional)'
+                        },
+                        {
+                            title: 'Sales, spam, or marketing',
+                            content: 'Tag: "Other Inquires" (thumbs down optional)'
+                        },
+                        {
+                            title: 'Patient-related but not service-related',
+                            content: 'Tag: "Other Inquires" (no thumbs needed)'
+                        },
+                        {
+                            title: 'Interested in procedure offered',
+                            content: 'Thumbs up, "Qualified"'
+                        },
+                        {
+                            title: 'Existing patient (reschedule, payment, etc.)',
+                            content: 'Tag: "Existing Customer"'
+                        },
+                        {
+                            title: 'Existing patient + new procedure',
+                            content: 'Tag: "Existing Customer", "Qualified", Thumbs up'
+                        },
+                        {
+                            title: 'Qualified: Appointment scheduled',
+                            content: 'Tag: "Appointment Scheduled - Yes"'
+                        },
+                        {
+                            title: 'Qualified: No appointment scheduled',
+                            content: 'Tag: "Appointment Scheduled - No"'
+                        },
+                        {
+                            title: 'Service mentioned',
+                            content: 'Tag the service: "Weight Loss", "Bariatric Surgery", etc.'
+                        },
+                        {
+                            title: 'Asks immediately about Medicaid/Medicare',
+                            content: 'NOT qualified'
+                        },
+                        {
+                            title: 'Bariatric client: Follow up via email',
+                            content: 'Tag: "Appointment Scheduled - Yes", "providing info via email"'
+                        },
+                        {
+                            title: 'Non-bariatric client: Follow up via email',
+                            content: 'Tag: "Appointment Scheduled - No", "providing info via email"'
+                        },
+                        {
+                            title: 'Qualified but deterred by insurance',
+                            content: 'Tag: "Qualified", "Appointment Scheduled - No", "Does not accept insurance"'
+                        },
+                        {
+                            title: 'Requesting free services',
+                            content: 'NOT qualified, Tag: "Requested Free Service"'
+                        },
+                        {
+                            title: 'After hours / call service, no details collected',
+                            content: 'Tag: "After Hours"'
+                        }
+                    ]
+                },
+                law: {
+                    title: 'LAW TAG LIBRARY',
+                    rules: [
+                        {
+                            title: 'Voicemail with no message',
+                            content: 'Tag: "Voicemail"'
+                        },
+                        {
+                            title: 'Voicemail with message',
+                            content: 'Tag: "Voicemail" + related tags. If qualified → "Appointment Scheduled - No"'
+                        },
+                        {
+                            title: 'Wrong number',
+                            content: 'Tag: "Wrong Number" (thumbs down optional)'
+                        },
+                        {
+                            title: 'Service not offered',
+                            content: 'Tag: "Service not offered" (thumbs down optional)'
+                        },
+                        {
+                            title: 'Sales, spam, or marketing',
+                            content: 'Tag: "Other Inquires" (thumbs down optional)'
+                        },
+                        {
+                            title: 'Interested in service offered',
+                            content: 'Thumbs up, "Qualified"'
+                        },
+                        {
+                            title: 'Existing client (follow-up, payment, etc.)',
+                            content: 'Tag: "Existing Customer"'
+                        },
+                        {
+                            title: 'Existing client + new service',
+                            content: 'Tag: "Existing Customer", "Qualified", Thumbs up'
+                        },
+                        {
+                            title: 'Qualified: Appointment scheduled',
+                            content: 'Tag: "Appointment Scheduled - Yes"'
+                        },
+                        {
+                            title: 'Qualified: No appointment scheduled',
+                            content: 'Tag: "Appointment Scheduled - No"'
+                        },
+                        {
+                            title: 'Attorney will call back to schedule',
+                            content: '<span style="display: block; margin-top: 6px;">Tag: "Appointment Scheduled - Yes"</span><div class="law-exception">[LAW ONLY EXCEPTION] Attorney callbacks count as scheduled appointments</div>'
+                        },
+                        {
+                            title: 'AI assistant takes info for attorney callback',
+                            content: '<span style="display: block; margin-top: 6px;">Tag: "Appointment Scheduled - Yes"</span><div class="law-exception">[LAW ONLY EXCEPTION] AI intake counts as appointment scheduled</div>'
+                        },
+                        {
+                            title: 'Qualified but referred out',
+                            content: 'Tag: "Referred Out"'
+                        },
+                        {
+                            title: 'Service mentioned',
+                            content: 'Tag the service: "DUI", "Personal Injury", etc.'
+                        },
+                        {
+                            title: 'Requesting free consultation',
+                            content: 'This may still be qualified depending on firm policy'
+                        }
+                    ]
+                }
+            };
+
+            let html = '';
+            ['dental', 'medical', 'law'].forEach(key => {
+                const section = sections[key];
+                html += `<div class="reference-section">
+                    <div class="reference-header" onclick="toggleReference(this)">
+                        <div class="reference-title">${section.title}</div>
+                        <div class="reference-toggle">▼</div>
+                    </div>
+                    <div class="reference-content">
+                        ${section.rules.map(rule => `<div class="tag-rule">
+                            <div class="tag-rule-title">${rule.title}</div>
+                            <div class="tag-rule-content">${rule.content}</div>
+                        </div>`).join('')}
+                    </div>
+                </div>`;
+            });
+
+            // Forms & Repeat Caller sections
+            html += `<div class="reference-section">
+                <div class="reference-header" onclick="toggleReference(this)">
+                    <div class="reference-title">FORM RULES</div>
+                    <div class="reference-toggle">▼</div>
+                </div>
+                <div class="reference-content">
+                    <div class="tag-rule">
+                        <div class="tag-rule-title">Forms qualifying</div>
+                        <div class="tag-rule-content">Thumbs up + "Qualified" + service tag if applicable</div>
+                    </div>
+                    <div class="tag-rule">
+                        <div class="tag-rule-title">Name and number only, no content</div>
+                        <div class="tag-rule-content">Still counts as qualified</div>
+                    </div>
+                    <div class="tag-rule">
+                        <div class="tag-rule-title">Medicaid/Medicare only</div>
+                        <div class="tag-rule-content">Thumbs down only</div>
+                    </div>
+                    <div class="tag-rule">
+                        <div class="tag-rule-title">Check landing page/campaign for procedure context</div>
+                        <div class="tag-rule-content">Use source data to infer the service being inquired about</div>
+                    </div>
+                </div>
+            </div>`;
+
+            html += `<div class="reference-section">
+                <div class="reference-header" onclick="toggleReference(this)">
+                    <div class="reference-title">REPEAT CALLER RULES</div>
+                    <div class="reference-toggle">▼</div>
+                </div>
+                <div class="reference-content">
+                    <div class="tag-rule">
+                        <div class="tag-rule-title">One call per group qualified</div>
+                        <div class="tag-rule-content">Only one call in a group from the same person should be marked qualified</div>
+                    </div>
+                    <div class="tag-rule">
+                        <div class="tag-rule-title">If appointment eventually scheduled</div>
+                        <div class="tag-rule-content">That call gets "Qualified" + "Appointment Scheduled - Yes"</div>
+                    </div>
+                    <div class="tag-rule">
+                        <div class="tag-rule-title">Other calls from same person</div>
+                        <div class="tag-rule-content">Tag as "Repeat Caller"</div>
+                    </div>
+                </div>
+            </div>`;
+
+            container.innerHTML = html;
+        }
+
+        function toggleReference(header) {
+            header.classList.toggle('expanded');
+            header.nextElementSibling.classList.toggle('expanded');
+        }
+
+        // ============ EVENT LISTENERS ============
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                switchTab(btn.dataset.tab);
+            });
+        });
+
+        document.getElementById('industry').addEventListener('change', (e) => {
+            state.industry = e.target.value;
+            clearError();
+        });
+
+        document.getElementById('clientName').addEventListener('change', (e) => {
+            state.clientName = e.target.value || 'Einstein Medical';
+            document.getElementById('clientNameDisplay').textContent = state.clientName;
+            clearError();
+        });
+
+        document.getElementById('callFile').addEventListener('change', () => {
+            if (this.files.length > 0) {
+                showStatus('callStatus', 'success', `File selected: ${this.files[0].name}`);
+                document.getElementById('callPaste').value = '';
+            }
+        });
+
+        document.getElementById('formFile').addEventListener('change', () => {
+            if (this.files.length > 0) {
+                showStatus('formStatus', 'success', `File selected: ${this.files[0].name}`);
+                document.getElementById('formPaste').value = '';
+            }
+        });
+
+        document.getElementById('buildButton').addEventListener('click', buildAuditData);
+        document.getElementById('reimportButton').addEventListener('click', () => switchTab('import'));
+        document.getElementById('exportButton').addEventListener('click', exportCSV);
+
+        document.getElementById('searchInput').addEventListener('input', applyFilters);
+        document.getElementById('taggerFilter').addEventListener('change', applyFilters);
+
+        // ============ INITIALIZATION ============
+        window.addEventListener('load', () => {
+            document.getElementById('weekLabel').textContent = getCurrentDateLabel();
+            buildTagReference();
+        });
+
+        // Global handlers
+        window.setVerdict = setVerdict;
+        window.setErrorType = setErrorType;
+        window.setNotes = setNotes;
+        window.toggleReference = toggleReference;
+    </script>
+</body>
+</html>
